@@ -33,6 +33,11 @@ public class UserController {
         return userService.getAll();
     }
 
+    @GetMapping("/{id}")
+    public UserRespone getById(@PathVariable UUID id) {
+        return userService.getById(id);
+    }
+
 
 }
 

@@ -14,5 +14,5 @@ public interface UserService {
 
     List<UserRespone> getAll();
 
-    User getById(UUID id);
+    UserRespone getById(UUID id);
 }
