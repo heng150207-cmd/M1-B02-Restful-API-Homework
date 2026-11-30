@@ -2,6 +2,8 @@ package kh.edu.istad.m1b02restfulapi.service.impl;
 
 import kh.edu.istad.m1b02restfulapi.dto.UserCreateRequest;
 import kh.edu.istad.m1b02restfulapi.dto.UserRespone;
+import kh.edu.istad.m1b02restfulapi.dto.UserUpdateRequest;
+import kh.edu.istad.m1b02restfulapi.mapper.UserMapper;
 import kh.edu.istad.m1b02restfulapi.model.User;
 import kh.edu.istad.m1b02restfulapi.repository.UserRepository;
 import kh.edu.istad.m1b02restfulapi.service.UserService;
@@ -10,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.util.List;
 import java.util.UUID;
 
@@ -19,15 +20,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     @Override
     public UserRespone create(UserCreateRequest userCreateRequest){
         //1,Maping data from dto domain model
-        User user = new User();
-        user.setUsername(userCreateRequest.username());
-        user.setPassword(userCreateRequest.password());
-        user.setFullName(userCreateRequest.fullname());
-        //2.manage system data
+        User user = userMapper.mapUserCreateRequestToUser(userCreateRequest);
         user.setIsActive(true);
 
         // 3. Save data
@@ -43,32 +41,42 @@ public class UserServiceImpl implements UserService {
 
     }
 
+
+    @Override
+    public UserRespone updateById(UUID id, UserUpdateRequest userUpdateRequest) {
+        User user = userRepository.findById(id)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"User not found"));
+        log.info("Before maping:{}", user);
+        userMapper.mapUserUpdateRequestToUser(userUpdateRequest, user);
+        log.info("After mapping: {}", user.getFullName());
+        userRepository.save(user);
+        return userMapper.mapUserToUserRespone(user);
+    }
+
+
     @Override
     public void deleteById(UUID id) {
-
+        User user = userRepository.findById(id)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "User not found"));
+        userRepository.deleteById(id);
     }
 
     @Override
     public List<UserRespone> getAll() {
         return userRepository.findAll()
                 .stream()
-                .map(user -> UserRespone.builder()
-                .id(user.getId())
-                .fullName(user.getFullName())
-                .isActive(user.getIsActive())
-                .build())
+                .map( userMapper::mapUserToUserRespone)
         .toList();
     }
 
     @Override
     public UserRespone getById(UUID id) {
             return userRepository.findById(id)
-                    .map(user -> UserRespone.builder()
-                            .id(user.getId())
-                            .fullName(user.getFullName())
-                            .isActive(user.getIsActive())
-                            .build())
+                    .map(userMapper::mapUserToUserRespone)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "User not found"));
     }
+
+
 }
