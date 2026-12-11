@@ -24,10 +24,21 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserRespone create(UserCreateRequest userCreateRequest){
-        //1,Maping data from dto domain model
+//        if(userRepository.existsByUsername(userCreateRequest.username())){
+//            throw  new ResponseStatusException(
+//                    HttpStatus.CONFLICT,
+//                    "Use already exists"
+//            );
+//        }
+        userRepository.findByUsername(userCreateRequest.username())
+                .ifPresent(user -> {
+                    throw new ResponseStatusException(
+                            HttpStatus.CONFLICT,
+                            "Username already exists");
+                });
+
         User user = userMapper.mapUserCreateRequestToUser(userCreateRequest);
         user.setIsActive(true);
-
         // 3. Save data
         User savedUser = userRepository.save(user);
         log.info("After saving user: {}", user.getId());
